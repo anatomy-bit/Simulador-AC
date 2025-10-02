@@ -1,0 +1,422 @@
+
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Anatomia: Adivinhe a Palavra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- PWA Manifest Configuration -->
+    <link rel="manifest" href="data:application/json;charset=utf-8,{
+        &quot;name&quot;: &quot;Anatomia Cardíaca Sim&quot;,
+        &quot;short_name&quot;: &quot;AnatomiaSim&quot;,
+        &quot;start_url&quot;: &quot;.&quot;,
+        &quot;display&quot;: &quot;standalone&quot;,
+        &quot;background_color&quot;: &quot;#f1f5f9&quot;,
+        &quot;theme_color&quot;: &quot;#0ea5e9&quot;,
+        &quot;description&quot;: &quot;Simulador de adivinhação de palavras de anatomia do coração.&quot;,
+        &quot;icons&quot;: [
+            {
+                &quot;src&quot;: &quot;https://placehold.co/192x192/0ea5e9/ffffff?text=AC&quot;,
+                &quot;sizes&quot;: &quot;192x192&quot;,
+                &quot;type&quot;: &quot;image/png&quot;
+            },
+            {
+                &quot;src&quot;: &quot;https://placehold.co/512x512/0ea5e9/ffffff?text=AC&quot;,
+                &quot;sizes&quot;: &quot;512x512&quot;,
+                &quot;type&quot;: &quot;image/png&quot;
+            }
+        ]
+    }">
+    <link rel="apple-touch-icon" href="https://placehold.co/180x180/0ea5e9/ffffff?text=AC">
+    <meta name="theme-color" content="#0ea5e9">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .keyboard-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .keyboard-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .keyboard-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .card {
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05), 0 6px 6px rgba(0, 0, 0, 0.07);
+            padding: 2.5rem;
+            transition: all 0.3s ease-in-out;
+        }
+        .feedback-correct {
+            color: #16a34a; /* green-600 */
+        }
+        .feedback-wrong {
+            color: #dc2626; /* red-600 */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="game-container" class="w-full max-w-4xl mx-auto">
+        <!-- Tela de Seleção de Dificuldade -->
+        <div id="difficulty-selection" class="card text-center">
+            <h1 class="text-3xl md:text-4xl font-bold mb-2 text-sky-700">Adivinhe a Anatomia: Coração</h1>
+            <p class="text-slate-500 mb-8">Um simulador para testar seus conhecimentos em anatomia cardíaca.</p>
+            <div class="space-y-4">
+                <h2 class="text-xl font-semibold">Escolha o nível de dificuldade:</h2>
+                <div class="flex flex-col md:flex-row justify-center gap-4">
+                    <button onclick="startGame('facil')" class="w-full md:w-auto bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                        Fácil
+                    </button>
+                    <button onclick="startGame('medio')" class="w-full md:w-auto bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                        Médio
+                    </button>
+                    <button onclick="startGame('dificil')" class="w-full md:w-auto bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                        Difícil
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela Principal do Jogo (Oculta por padrão) -->
+        <div id="game-screen" class="hidden">
+            <div class="card">
+                <!-- Header: Pontuação e Tentativas -->
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6 border-b pb-4 border-slate-200">
+                    <h1 class="text-2xl font-bold text-sky-700 mb-4 md:mb-0">Adivinhe a Palavra</h1>
+                    <div class="flex gap-4 md:gap-6 text-center">
+                        <div>
+                            <span class="text-sm font-medium text-slate-500">PONTUAÇÃO</span>
+                            <p id="score" class="text-2xl font-bold">0</p>
+                        </div>
+                        <div>
+                            <span class="text-sm font-medium text-slate-500">ERROS</span>
+                            <p id="mistakes" class="text-2xl font-bold">0/6</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dica -->
+                <div class="bg-sky-50 border border-sky-200 rounded-lg p-4 mb-8 text-center">
+                    <h3 class="font-semibold text-lg mb-1 text-sky-800">Dica:</h3>
+                    <p id="hint-text" class="text-slate-600">Esta é a dica para a palavra secreta.</p>
+                </div>
+
+                <!-- Display da Palavra -->
+                <div id="word-display" class="flex justify-center gap-2 md:gap-3 mb-8">
+                    <!-- As letras/underscores serão inseridos aqui via JS -->
+                </div>
+
+                <!-- Feedback Imediato -->
+                <div id="feedback-message" class="text-center h-6 mb-4 text-lg font-semibold"></div>
+
+                <!-- Teclado Virtual -->
+                <div id="keyboard" class="flex flex-wrap justify-center gap-2">
+                    <!-- Botões do teclado gerados via JS -->
+                </div>
+            </div>
+             <div class="mt-6 text-center">
+                <button onclick="resetToMenu()" class="bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold py-2 px-6 rounded-lg">Voltar ao Menu</button>
+            </div>
+        </div>
+
+        <!-- Modal de Fim de Jogo -->
+        <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4">
+            <div class="card text-center max-w-md w-full">
+                <h2 id="modal-title" class="text-3xl font-bold mb-4">Título do Modal</h2>
+                <p id="modal-text" class="text-slate-600 mb-8">Texto do modal.</p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <button id="modal-next-word" onclick="nextWord()" class="w-full sm:w-auto bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-8 rounded-lg transition-transform transform hover:scale-105">
+                        Próxima Palavra
+                    </button>
+                    <button onclick="resetToMenu()" class="w-full sm:w-auto bg-slate-300 hover:bg-slate-400 text-slate-800 font-semibold py-3 px-8 rounded-lg">
+                        Voltar ao Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- ELEMENTOS DO DOM ---
+    const difficultySelectionScreen = document.getElementById('difficulty-selection');
+    const gameScreen = document.getElementById('game-screen');
+    const wordDisplay = document.getElementById('word-display');
+    const hintText = document.getElementById('hint-text');
+    const keyboardContainer = document.getElementById('keyboard');
+    const scoreEl = document.getElementById('score');
+    const mistakesEl = document.getElementById('mistakes');
+    const feedbackMessage = document.getElementById('feedback-message');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalText = document.getElementById('modal-text');
+    const modalNextWordBtn = document.getElementById('modal-next-word');
+
+    // --- DADOS DO JOGO ---
+    const wordsData = {
+        facil: [
+            { word: "AORTA", hint: "A maior artéria do corpo, que sai do ventrículo esquerdo." },
+            { word: "ATRIO", hint: "Cavidade superior do coração que recebe o sangue." },
+            { word: "VEIA", hint: "Vaso que transporta sangue de volta para o coração." },
+            { word: "SANGUE", hint: "Fluido vital que circula pelo sistema cardiovascular." },
+        ],
+        medio: [
+            { word: "VENTRICULO", hint: "Cavidade inferior do coração que bombeia o sangue." },
+            { word: "MITRAL", hint: "Válvula entre o átrio esquerdo e o ventrículo esquerdo." },
+            { word: "PULMONAR", hint: "Artéria que leva sangue do ventrículo direito aos pulmões." },
+            { word: "DIASTOLE", hint: "Fase de relaxamento do músculo cardíaco." },
+        ],
+        dificil: [
+            { word: "PERICARDIO", hint: "Membrana em forma de saco que envolve o coração." },
+            { word: "TRICUSPIDE", hint: "Válvula que controla o fluxo sanguíneo entre o átrio direito e o ventrículo direito." },
+            { word: "MIOCARDIO", hint: "A camada muscular do coração, responsável pela contração." },
+            { word: "ENDOCARDIO", hint: "A membrana que reveste o interior das cavidades do coração." },
+        ]
+    };
+    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    // --- ESTADO DO JOGO ---
+    let gameState = {
+        currentWord: '',
+        currentHint: '',
+        guessedLetters: [],
+        score: 0,
+        mistakes: 0,
+        maxMistakes: 6,
+        difficulty: '',
+        wordsInLevel: [],
+        isGameOver: false
+    };
+
+    // --- FUNÇÕES DO JOGO ---
+
+    /**
+     * Inicia o jogo com base na dificuldade escolhida
+     * @param {string} level - 'facil', 'medio', or 'dificil'
+     */
+    function startGame(level) {
+        gameState.difficulty = level;
+        gameState.score = 0;
+        
+        // Define o número máximo de erros com base na dificuldade
+        if (level === 'facil') gameState.maxMistakes = 7;
+        else if (level === 'medio') gameState.maxMistakes = 6;
+        else gameState.maxMistakes = 5;
+
+        // Copia e embaralha as palavras do nível para não repetir na mesma sessão
+        gameState.wordsInLevel = [...wordsData[level]].sort(() => Math.random() - 0.5);
+
+        difficultySelectionScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+
+        nextWord();
+    }
+    
+    /**
+     * Configura a próxima palavra do nível atual
+     */
+    function nextWord() {
+        modal.classList.add('hidden');
+        
+        if (gameState.wordsInLevel.length === 0) {
+            showModal(true, "Parabéns!", `Você completou todas as palavras do nível ${gameState.difficulty}! Pontuação final: ${gameState.score}`);
+            modalNextWordBtn.classList.add('hidden');
+            return;
+        }
+
+        const wordObj = gameState.wordsInLevel.pop();
+        gameState.currentWord = wordObj.word;
+        gameState.currentHint = wordObj.hint;
+        gameState.guessedLetters = [];
+        gameState.mistakes = 0;
+        gameState.isGameOver = false;
+
+        updateUI();
+        createKeyboard();
+    }
+
+    /**
+     * Processa a tentativa de adivinhar uma letra
+     * @param {string} letter - A letra que o usuário escolheu
+     */
+    function handleGuess(letter) {
+        if (gameState.isGameOver || gameState.guessedLetters.includes(letter)) {
+            return;
+        }
+
+        gameState.guessedLetters.push(letter);
+        document.querySelector(`#key-${letter}`).disabled = true;
+
+        if (gameState.currentWord.includes(letter)) {
+            // Acertou a letra
+            showFeedback('Letra correta!', 'correct');
+            gameState.score += 10;
+        } else {
+            // Errou a letra
+            showFeedback('Letra incorreta.', 'wrong');
+            gameState.mistakes++;
+            gameState.score = Math.max(0, gameState.score - 5); // Evita pontuação negativa
+        }
+
+        updateUI();
+        checkGameStatus();
+    }
+    
+    /**
+     * Verifica se o jogo terminou (vitória ou derrota)
+     */
+    function checkGameStatus() {
+        const wordGuessed = gameState.currentWord.split('').every(letter => gameState.guessedLetters.includes(letter));
+
+        if (wordGuessed) {
+            gameState.isGameOver = true;
+            gameState.score += 50; // Bônus por acertar a palavra
+            updateUI();
+            setTimeout(() => {
+                showModal(true, "Você Acertou!", `A palavra era "${gameState.currentWord}".`);
+            }, 800);
+        } else if (gameState.mistakes >= gameState.maxMistakes) {
+            gameState.isGameOver = true;
+            updateUI();
+            setTimeout(() => {
+                showModal(false, "Fim de Jogo!", `A palavra correta era "${gameState.currentWord}".`);
+            }, 800);
+        }
+    }
+
+    /**
+     * Atualiza todos os elementos visuais do jogo
+     */
+    function updateUI() {
+        // Atualiza a exibição da palavra
+        wordDisplay.innerHTML = gameState.currentWord.split('').map(letter => `
+            <div class="w-10 h-12 md:w-12 md:h-14 bg-slate-200 rounded-lg flex items-center justify-center text-2xl md:text-3xl font-bold">
+                ${gameState.guessedLetters.includes(letter) || gameState.isGameOver ? letter : ''}
+            </div>
+        `).join('');
+
+        // Atualiza a dica
+        hintText.textContent = gameState.currentHint;
+
+        // Atualiza pontuação e erros
+        scoreEl.textContent = gameState.score;
+        mistakesEl.textContent = `${gameState.mistakes}/${gameState.maxMistakes}`;
+    }
+
+    /**
+     * Mostra uma mensagem de feedback (acerto/erro) por um curto período
+     * @param {string} message - A mensagem a ser exibida
+     * @param {string} type - 'correct' ou 'wrong' para estilização
+     */
+    function showFeedback(message, type) {
+        feedbackMessage.textContent = message;
+        feedbackMessage.className = `text-center h-6 mb-4 text-lg font-semibold feedback-${type}`;
+        setTimeout(() => {
+            feedbackMessage.textContent = '';
+        }, 1500);
+    }
+    
+    /**
+     * Cria os botões do teclado virtual
+     */
+    function createKeyboard() {
+        keyboardContainer.innerHTML = ALPHABET.split('').map(letter => `
+            <button id="key-${letter}" onclick="handleGuess('${letter}')" class="keyboard-btn w-10 h-10 md:w-12 md:h-12 bg-white border-2 border-slate-300 rounded-lg text-lg font-semibold">
+                ${letter}
+            </button>
+        `).join('');
+    }
+
+    /**
+     * Mostra o modal de fim de jogo/palavra
+     * @param {boolean} isWin - Se o jogador venceu a rodada
+     * @param {string} title - O título do modal
+     * @param {string} text - O texto do modal
+     */
+    function showModal(isWin, title, text) {
+        modal.classList.remove('hidden');
+        modalTitle.textContent = title;
+        modalText.textContent = text;
+        
+        if (isWin) {
+            modalTitle.classList.remove('text-red-600');
+            modalTitle.classList.add('text-green-600');
+            modalNextWordBtn.classList.remove('hidden');
+        } else {
+            modalTitle.classList.remove('text-green-600');
+            modalTitle.classList.add('text-red-600');
+            modalNextWordBtn.classList.add('hidden'); // Esconde o botão de próxima palavra em caso de derrota
+        }
+    }
+    
+    /**
+     * Reseta o jogo e volta para o menu inicial
+     */
+    function resetToMenu() {
+        modal.classList.add('hidden');
+        gameScreen.classList.add('hidden');
+        difficultySelectionScreen.classList.remove('hidden');
+    }
+
+    // --- PWA Service Worker Registration ---
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            const serviceWorkerContent = `
+                const CACHE_NAME = 'anatomia-sim-cache-v1';
+                const urlsToCache = [
+                    '/',
+                    './' 
+                ];
+
+                self.addEventListener('install', event => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME)
+                            .then(cache => {
+                                console.log('Opened cache');
+                                // Adiciona a própria página (index.html) ao cache
+                                // O request é para a página que registrou o service worker
+                                return cache.add(new Request(self.location.origin));
+                            })
+                    );
+                });
+
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request)
+                            .then(response => {
+                                // Cache hit - return response
+                                if (response) {
+                                    return response;
+                                }
+                                return fetch(event.request);
+                            }
+                        )
+                    );
+                });
+            `;
+            const blob = new Blob([serviceWorkerContent], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+
+            navigator.serviceWorker.register(swUrl)
+                .then(registration => {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                })
+                .catch(error => {
+                    console.log('ServiceWorker registration failed: ', error);
+                });
+        });
+    }
+
+</script>
+
+</body>
+</html>
+
